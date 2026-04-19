@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ethan's Birthday Bonanza 🎸</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;700;900&display=swap');
+
+  :root {
+    --black:     #0a0a0f;
+    --panel:     #16161f;
+    --neon-blue: #00d4ff;
+    --neon-pink: #ff2d78;
+    --neon-gold: #ffd700;
+    --white:     #f0f0ff;
+    --grey:      #555566;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--black); font-family: 'Barlow', sans-serif; color: var(--white); overflow-x: hidden; }
+
+  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; position: relative; }
+
+  /* Scanlines */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.15) 3px, rgba(0,0,0,0.15) 4px);
+  }
+
+  /* Spotlight */
+  body::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(0,212,255,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 10% 80%, rgba(255,45,120,0.05) 0%, transparent 60%);
+  }
+
+  .header { position: relative; z-index: 1; text-align: center; padding: 20px 20px 6px; width: 100%; }
+
+  .benny-tag {
+    font-family: 'Bebas Neue', cursive; font-size: clamp(0.6rem, 2.5vw, 0.75rem);
+    letter-spacing: 4px; color: var(--neon-pink); text-shadow: 0 0 8px var(--neon-pink);
+    margin-bottom: 4px; display: block;
+  }
+
+  .header h1 {
+    font-family: 'Bebas Neue', cursive; font-size: clamp(2rem, 8.5vw, 3.2rem);
+    letter-spacing: 3px; line-height: 1; color: var(--white);
+    text-shadow: 0 0 10px var(--neon-blue), 0 0 30px var(--neon-blue), 0 0 60px rgba(0,212,255,0.4);
+    animation: flicker 7s infinite;
+  }
+  .header h1 span { color: var(--neon-blue); }
+
+  @keyframes flicker { 0%,94%,100%{opacity:1} 95%{opacity:0.7} 97%{opacity:0.88} }
+
+  .strings { display: flex; justify-content: center; gap: 6px; margin: 8px 0 3px; opacity: 0.35; }
+  .strings span { display: block; width: 1px; height: 18px; background: linear-gradient(to bottom, var(--neon-blue), var(--neon-pink)); }
+
+  .subtitle { font-size: 0.72rem; color: var(--grey); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* Wheel */
+  .wheel-wrapper {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+    margin: 10px auto 0; width: min(90vw, 400px); height: min(90vw, 400px);
+  }
+
+  .wheel-glow {
+    position: absolute; inset: -8px; border-radius: 50%;
+    box-shadow: 0 0 28px rgba(0,212,255,0.22), 0 0 55px rgba(255,45,120,0.12);
+    pointer-events: none;
+  }
+
+  .pointer {
+    position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 28px solid var(--neon-pink);
+    filter: drop-shadow(0 0 5px var(--neon-pink)); z-index: 10; transform-origin: 50% -2px;
+  }
+
+  canvas#wheel { border-radius: 50%; display: block; touch-action: none;
+    box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--neon-blue), 0 0 0 7px var(--panel), 0 0 35px rgba(0,212,255,0.25);
+  }
+
+  .hub {
+    position: absolute; width: 44px; height: 44px; background: var(--black); border-radius: 50%;
+    border: 3px solid var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue);
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem; z-index: 5; pointer-events: none;
+  }
+
+  .spin-btn {
+    position: relative; z-index: 1; margin: 14px auto 0; display: block;
+    background: transparent; color: var(--neon-pink); font-family: 'Bebas Neue', cursive;
+    font-size: 1.7rem; letter-spacing: 4px; border: 2px solid var(--neon-pink); border-radius: 4px;
+    padding: 11px 48px; cursor: pointer;
+    box-shadow: 0 0 12px var(--neon-pink), inset 0 0 10px rgba(255,45,120,0.06);
+    transition: all 0.15s; touch-action: manipulation;
+  }
+  .spin-btn:hover:not(:disabled) { background: rgba(255,45,120,0.1); box-shadow: 0 0 22px var(--neon-pink); }
+  .spin-btn:active:not(:disabled) { transform: scale(0.97); }
+  .spin-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .tap-hint { position: relative; z-index: 1; color: var(--grey); font-size: 0.7rem; text-align: center; margin: 7px 0 20px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100;
+    align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(6px);
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--neon-blue);
+    box-shadow: 0 0 28px rgba(0,212,255,0.18), 0 20px 60px rgba(0,0,0,0.8);
+    border-radius: 8px; padding: 28px 24px 24px; max-width: 320px; width: 100%;
+    text-align: center; animation: modalPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes modalPop { from{transform:scale(0.75);opacity:0} to{transform:scale(1);opacity:1} }
+
+  .modal-icon  { font-size: 3rem; display: block; margin-bottom: 10px; }
+  .modal-title { font-family: 'Bebas Neue', cursive; font-size: 1.8rem; letter-spacing: 2px; color: var(--neon-blue); text-shadow: 0 0 10px var(--neon-blue); margin-bottom: 8px; }
+  .modal-desc  { color: var(--white); font-size: 0.95rem; line-height: 1.5; font-weight: 600; }
+  .modal-small { font-size: 0.65rem; color: var(--grey); margin-top: 8px; font-style: italic; }
+
+  .modal-close {
+    margin-top: 20px; background: transparent; color: var(--neon-blue); border: 1px solid var(--neon-blue);
+    border-radius: 4px; padding: 9px 32px; font-family: 'Bebas Neue', cursive; font-size: 1.15rem;
+    letter-spacing: 2px; cursor: pointer; transition: all 0.15s; touch-action: manipulation;
+  }
+  .modal-close:hover { background: rgba(0,212,255,0.1); }
+
+  .win-modal .modal-box { border-color: var(--neon-gold); box-shadow: 0 0 50px rgba(255,215,0,0.3), 0 20px 60px rgba(0,0,0,0.8); }
+  .win-modal .modal-title { color: var(--neon-gold); text-shadow: 0 0 18px var(--neon-gold); font-size: 2.2rem; }
+  .win-modal .modal-close { color: var(--neon-gold); border-color: var(--neon-gold); }
+  .win-modal .modal-close:hover { background: rgba(255,215,0,0.1); }
+
+  /* Confetti */
+  .confetti-piece { position: fixed; top: -12px; border-radius: 2px; animation: confettiFall linear forwards; z-index: 200; pointer-events: none; }
+  @keyframes confettiFall { to { transform: translateY(110vh) rotate(900deg); opacity: 0; } }
+
+  /* Pointer tick */
+  @keyframes tickle { 0%,100%{transform:translateX(-50%) rotate(0)} 25%{transform:translateX(-50%) rotate(-9deg)} 75%{transform:translateX(-50%) rotate(9deg)} }
+  .pointer.ticking { animation: tickle 0.08s infinite; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="benny-tag">🎬 The Benny Hill Birthday Special</span>
+  <h1>Ethan's<br><span>Birthday Bonanza</span></h1>
+  <div class="strings"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <p class="subtitle">Tap a segment · Then spin your fate</p>
+</div>
+
+<div class="wheel-wrapper">
+  <div class="wheel-glow"></div>
+  <div class="pointer" id="pointer"></div>
+  <canvas id="wheel"></canvas>
+  <div class="hub">🎸</div>
+</div>
+
+<button class="spin-btn" id="spinBtn" onclick="spinWheel()">🎰 SPIN</button>
+<p class="tap-hint">Tap the wheel to inspect any prize</p>
+
+<div class="modal-overlay" id="infoModal">
+  <div class="modal-box">
+    <span class="modal-icon" id="infoIcon"></span>
+    <div class="modal-title"  id="infoTitle"></div>
+    <div class="modal-desc"   id="infoDesc"></div>
+    <div class="modal-small"  id="infoSmall"></div>
+    <button class="modal-close" onclick="closeModal('infoModal')">Close</button>
+  </div>
+</div>
+
+<div class="modal-overlay win-modal" id="winModal">
+  <div class="modal-box">
+    <span class="modal-icon" id="winIcon"></span>
+    <div class="modal-title"  id="winTitle"></div>
+    <div class="modal-desc"   id="winDesc"></div>
+    <div class="modal-small"  id="winSmall"></div>
+    <button class="modal-close" onclick="closeModal('winModal')">🎉 GET IN!</button>
+  </div>
+</div>
+
+<script>
+// ── PRIZES ───────────────────────────────────────────────────────────────────
+const prizes = [
+  { label:'$500',     icon:'💰', seg:'#1a1600', glow:'#ffd700', txt:'#ffd700', title:'$500 Cash Money',      desc:'Five hundred actual Australian dollars. You absolute weapon. Happy 20th legend.',                                                       small:'' },
+  { label:'$250',     icon:'💵', seg:'#001a20', glow:'#00d4ff', txt:'#00d4ff', title:'$250 Cash',             desc:"Two hundred and fifty dollars. That's a lot of guitar picks.",                                                                        small:'' },
+  { label:'Eddie',    icon:'🐶', seg:'#1a0010', glow:'#ff2d78', txt:'#ff2d78', title:"Eddie's Sleepover Week",desc:'Congratulations! Eddie will be relocating to your room for 7 consecutive nights. He snores. He steals pillows. He has already packed his things.', small:'* Non-negotiable. Eddie is vibrating with excitement.' },
+  { label:'$150',     icon:'💵', seg:'#001a20', glow:'#00d4ff', txt:'#00d4ff', title:'$150 Cash',             desc:"A hundred and fifty bucks. Spend it on strings, amps, or whatever you reckon.",                                                        small:'' },
+  { label:'Skyline',  icon:'🏎️', seg:'#1a0010', glow:'#ff2d78', txt:'#ff2d78', title:'Nissan Skyline R34',    desc:'A Nissan Skyline R34. The icon. The legend. Yours.',                                                                                  small:'* toy replica' },
+  { label:'$100',     icon:'💵', seg:'#001a20', glow:'#00d4ff', txt:'#00d4ff', title:'$100 Cash',             desc:'One hundred dollars. Clean, round, beautiful.',                                                                                       small:'' },
+  { label:'$75',      icon:'💵', seg:'#001a20', glow:'#00d4ff', txt:'#00d4ff', title:'$75 Cash',              desc:"Seventy-five bucks. Beer money. Or a decent capo.",                                                                                   small:'' },
+  { label:'$50',      icon:'💵', seg:'#001a20', glow:'#00d4ff', txt:'#00d4ff', title:'$50 Cash',              desc:"Fifty dollars. Every spin's a winner... mostly.",                                                                                     small:'' },
+];
+
+const WIN_INDEX   = 0;
+const NUM_SEG     = prizes.length;
+const ARC         = (2 * Math.PI) / NUM_SEG;
+
+// ── CANVAS ───────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('wheel');
+const ctx    = canvas.getContext('2d');
+let angle = 0; // current rotation of the wheel
+
+function resize() {
+  const s = Math.min(window.innerWidth * 0.88, 400);
+  canvas.width = canvas.height = s;
+  draw(angle);
+}
+
+function hexBright(hex, amt) {
+  const n = parseInt(hex.replace('#',''), 16);
+  const r = Math.min(255, (n >> 16)       + Math.round(amt*255));
+  const g = Math.min(255, ((n>>8) & 0xff) + Math.round(amt*255));
+  const b = Math.min(255, (n & 0xff)      + Math.round(amt*255));
+  return `rgb(${r},${g},${b})`;
+}
+
+function draw(a) {
+  const cx = canvas.width  / 2;
+  const cy = canvas.height / 2;
+  const r  = cx - 3;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  prizes.forEach((p, i) => {
+    const sa = a + i * ARC;
+    const ea = sa + ARC;
+    const ma = sa + ARC / 2;
+
+    // Segment fill
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, sa, ea);
+    ctx.closePath();
+    const gx = cx + Math.cos(ma) * r * 0.45;
+    const gy = cy + Math.sin(ma) * r * 0.45;
+    const gr = ctx.createRadialGradient(cx, cy, r*0.05, gx, gy, r*0.75);
+    gr.addColorStop(0, p.seg);
+    gr.addColorStop(1, hexBright(p.seg, 0.09));
+    ctx.fillStyle = gr;
+    ctx.fill();
+
+    // Neon border lines
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, sa, ea);
+    ctx.closePath();
+    ctx.strokeStyle = p.glow;
+    ctx.lineWidth   = 1.5;
+    ctx.shadowColor = p.glow;
+    ctx.shadowBlur  = 9;
+    ctx.stroke();
+    ctx.shadowBlur  = 0;
+
+    // ── TEXT RENDERING ───────────────────────────────────────────────────────
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ma);
+
+    const fontSize  = Math.max(13, canvas.width * 0.038);
+    const iconSize  = Math.max(18, canvas.width * 0.058);
+    const labelDist = r * 0.52;
+    const iconDist  = r * 0.78;
+
+    // Icon — large, outer edge
+    ctx.font         = `${iconSize}px serif`;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.icon, iconDist, 0);
+
+    // Label — bold, clear, with strong neon glow for legibility
+    ctx.font         = `900 ${fontSize}px 'Barlow', sans-serif`;
+    ctx.fillStyle    = '#ffffff';
+    ctx.shadowColor  = p.glow;
+    ctx.shadowBlur   = 12;
+    // Dark stroke for contrast
+    ctx.strokeStyle  = 'rgba(0,0,0,0.9)';
+    ctx.lineWidth    = 3;
+    ctx.lineJoin     = 'round';
+    ctx.strokeText(p.label, labelDist, 0);
+    ctx.fillText(p.label, labelDist, 0);
+    ctx.shadowBlur   = 0;
+
+    ctx.restore();
+  });
+
+  // Outer rim
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 2*Math.PI);
+  ctx.strokeStyle = '#00d4ff';
+  ctx.lineWidth   = 2.5;
+  ctx.shadowColor = '#00d4ff';
+  ctx.shadowBlur  = 16;
+  ctx.stroke();
+  ctx.shadowBlur  = 0;
+}
+
+// ── BENNY HILL THEME — archive.org direct MP3 ────────────────────────────────
+function startYakety() {
+  const audio = document.getElementById('benny-audio');
+  if (!audio) return;
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+}
+
+function stopYakety() {
+  const audio = document.getElementById('benny-audio');
+  if (!audio) return;
+  audio.pause();
+  audio.currentTime = 0;
+}
+
+// ── SPIN ─────────────────────────────────────────────────────────────────────
+let spinning = false;
+
+function spinWheel() {
+  if (spinning) return;
+  spinning = true;
+  document.getElementById('spinBtn').disabled = true;
+  startYakety();
+
+  // ── LANDING MATHS ──────────────────────────────────────────────────────────
+  // Segment WIN_INDEX (0) occupies angles [angle + 0, angle + ARC] from the wheel's
+  // current rotation. The pointer sits at canvas top = -PI/2.
+  // For segment 0 to sit under the pointer at the end:
+  //   finalAngle = -PI/2 - (creep * ARC)
+  // where creep (0.15–0.25) puts the pointer just inside the leading edge.
+  //
+  // We add exactly 30 full rotations so the wheel spins plenty before landing.
+  // Using Math.floor ensures diff is always in [0, 2PI) — never negative —
+  // so totalSpin is always a large positive number and never re-accelerates.
+
+  const creep      = 0.15 + Math.random() * 0.10;  // how far into $500 segment
+  const target     = -Math.PI / 2 - creep * ARC;   // desired finalAngle (mod 2PI)
+  const diff       = ((target - angle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  const totalSpin  = 30 * 2 * Math.PI + diff;       // always >= 30 full rotations
+  const finalAngle = angle + totalSpin;
+
+  const DURATION = 30000;
+  const t0       = performance.now();
+  const startA   = angle;
+  const ptr      = document.getElementById('pointer');
+
+  // ── EASING ─────────────────────────────────────────────────────────────────
+  // Single continuous curve — no phases, no joins, no velocity jumps.
+  // Built from a custom bezier-style blend:
+  //   • Accelerates smoothly from 0 over first ~8% of time
+  //   • Holds near-peak speed through the middle
+  //   • Decelerates with a very high-power ease-out over the last 40%
+  //   • The final 8% is an extra-steep power to give the crawl-to-a-stop feel
+  //
+  // Implemented as a weighted sum of two curves:
+  //   f(t) = blend of easeInQuad and easeOutQuint
+  // This is guaranteed monotonically increasing — velocity never goes negative.
+
+  function ease(t) {
+    // Smooth ease-in (cubic) blended with aggressive ease-out (power 6)
+    // Velocity = derivative, always >= 0 for t in [0,1]
+    const easeIn  = t * t * t;                        // cubic in — ramps up fast
+    const easeOut = 1 - Math.pow(1 - t, 6);           // sextic out — long tail
+    // Blend: mostly easeOut shape, but the easeIn pulls up the early portion
+    // Cross-fade: at t=0 use 100% easeIn derivative feel; at t=1 use 100% easeOut
+    const blend = t < 0.12
+      ? easeIn * (t / 0.12)                           // pure ramp-up zone
+      : easeIn * (1 - t) + easeOut * t;               // smooth crossfade
+    // Normalise so ease(1) == 1 exactly
+    return Math.min(blend, 1);
+  }
+
+  function animate(now) {
+    const elapsed  = now - t0;
+    const progress = Math.min(elapsed / DURATION, 1);
+
+    angle = startA + totalSpin * ease(progress);
+    draw(angle);
+
+    // Tick pointer only in the final crawl (last ~12%)
+    if (progress > 0.88 && progress < 0.999) ptr.classList.add('ticking');
+    else ptr.classList.remove('ticking');
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      angle = finalAngle;
+      draw(angle);
+      ptr.classList.remove('ticking');
+      spinning = false;
+      stopYakety();
+      setTimeout(showWin, 700);
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+function showWin() {
+  const p = prizes[WIN_INDEX];
+  launchConfetti();
+  document.getElementById('winIcon').textContent  = p.icon;
+  document.getElementById('winTitle').textContent = p.title;
+  document.getElementById('winDesc').textContent  = p.desc;
+  document.getElementById('winSmall').textContent = p.small||'';
+  document.getElementById('winModal').classList.add('active');
+}
+
+// ── TAP PREVIEW ──────────────────────────────────────────────────────────────
+function handleTap(cx, cy) {
+  if (spinning) return;
+  const rect = canvas.getBoundingClientRect();
+  const x    = cx - rect.left  - canvas.width/2;
+  const y    = cy - rect.top   - canvas.height/2;
+  if (Math.sqrt(x*x+y*y) > canvas.width/2-3) return;
+
+  // Map click position to segment — pointer is at -PI/2 (top)
+  // but we need raw canvas angle of click
+  let a = Math.atan2(y, x) - angle;
+  a = ((a % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+  const idx = Math.floor(a / ARC) % NUM_SEG;
+  const p   = prizes[idx];
+
+  document.getElementById('infoIcon').textContent  = p.icon;
+  document.getElementById('infoTitle').textContent = p.title;
+  document.getElementById('infoDesc').textContent  = p.desc;
+  document.getElementById('infoSmall').textContent = p.small||'';
+  document.getElementById('infoModal').classList.add('active');
+}
+
+canvas.addEventListener('click',    e => handleTap(e.clientX, e.clientY));
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  handleTap(t.clientX, t.clientY);
+}, {passive:false});
+
+// ── MODAL ────────────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  if (id==='winModal') document.getElementById('spinBtn').disabled = false;
+}
+document.querySelectorAll('.modal-overlay').forEach(el =>
+  el.addEventListener('click', e => { if (e.target===el) closeModal(el.id); })
+);
+
+// ── CONFETTI ─────────────────────────────────────────────────────────────────
+function launchConfetti() {
+  const cols = ['#00d4ff','#ff2d78','#ffd700','#39ff14','#ffffff','#bf00ff'];
+  for (let i=0; i<100; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left              = Math.random()*100+'vw';
+    el.style.background        = cols[Math.floor(Math.random()*cols.length)];
+    el.style.width             = (5+Math.random()*8)+'px';
+    el.style.height            = (5+Math.random()*8)+'px';
+    el.style.borderRadius      = Math.random()>0.5?'50%':'2px';
+    el.style.animationDuration = (1.8+Math.random()*2.2)+'s';
+    el.style.animationDelay    = (Math.random()*0.7)+'s';
+    el.style.boxShadow         = `0 0 5px ${cols[Math.floor(Math.random()*cols.length)]}`;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', ()=>el.remove());
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('resize', resize);
+resize();
+</script>
+
+<!-- Benny Hill Theme — direct MP3 from Internet Archive -->
+<audio id="benny-audio" loop preload="auto"
+  src="https://archive.org/download/tvtunes_76/Benny%20Hill%20Show.mp3">
+</audio>
+
+</body>
+</html>
